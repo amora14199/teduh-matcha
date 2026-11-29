@@ -29,6 +29,7 @@ def gaya_halaman():
         box-shadow: 0 1px 4px rgba(0,0,0,0.08);
     }
     h1, h2, h3 { color: #4F7942; }
+    div[data-testid="stMetricValue"] { font-size: 1.7rem; }
     </style>
     """, unsafe_allow_html=True)
 
