@@ -1,0 +1,8 @@
+Masalah,Jumlah ditemukan,Teknik penanganan,Alasan,Jumlah setelah
+Nilai kosong (metode_bayar),25,Isi label 'Tidak diketahui',Kategori tidak bisa dirata-ratakan; jumlah transaksi tetap utuh,0
+Data duplikat (orders),12,drop_duplicates(),Satu pesanan tidak boleh dihitung dua kali,0
+Tipe data salah (harga_satuan teks 'Rp28.000'),20,Hapus non-angka lalu ubah ke integer,Harga harus numerik agar bisa dihitung,0
+Outlier waktu_persiapan (>120 menit),8,Ganti dengan median menu yang sama,Tidak masuk akal untuk menu cafe; baris dipertahankan agar omzet utuh,0
+Outlier qty (>=10),3,Ganti dengan median menu yang sama,Qty normal 1 sampai 3; nilai 30 dianggap salah input,0
+Format tidak konsisten (metode_bayar),40,"strip, lowercase, lalu mapping ke format standar",Agar 'qris' dan 'QRIS' tidak terhitung kategori berbeda,0
+Format tidak konsisten (tipe_pesanan),61,"strip, lowercase, hapus spasi dan strip, lalu mapping",Agar 'Dine In' dan 'dine-in' menjadi satu kategori,0

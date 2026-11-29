@@ -1,0 +1,18 @@
+menu_id,nama_menu,kategori,harga_jual,food_cost,station,waktu_standar_menit,margin_rp,margin_pct
+M01,Matcha Latte,Minuman,28000,11000,Bar Matcha,4,17000,60.7
+M02,Iced Matcha Latte,Minuman,29000,11500,Bar Matcha,4,17500,60.3
+M03,Strawberry Matcha,Minuman,34000,15000,Bar Matcha,5,19000,55.9
+M04,Coconut Matcha,Minuman,32000,13000,Bar Matcha,5,19000,59.4
+M05,Ceremonial Matcha,Minuman,45000,32000,Bar Matcha,6,13000,28.9
+M06,Hojicha Latte,Minuman,27000,8500,Bar Matcha,4,18500,68.5
+M07,Matcha Affogato,Minuman,36000,17000,Bar Matcha,5,19000,52.8
+M08,Es Teh Melati,Minuman,15000,3500,Bar Matcha,3,11500,76.7
+M09,Matcha Tiramisu,Dessert,38000,18000,Dapur Dessert,8,20000,52.6
+M10,Matcha Basque Cheesecake,Dessert,42000,22000,Dapur Dessert,8,20000,47.6
+M11,Mochi Matcha,Dessert,26000,10000,Dapur Dessert,6,16000,61.5
+M12,Matcha Croffle,Dessert,36000,15000,Dapur Dessert,10,21000,58.3
+M13,Matcha Soft Serve,Dessert,24000,9000,Dapur Dessert,5,15000,62.5
+M14,Katsu Sando,Makanan,40000,20000,Dapur Ringan,12,20000,50.0
+M15,Onigiri Salmon Mayo,Makanan,24000,11000,Dapur Ringan,7,13000,54.2
+M16,Chicken Karaage,Makanan,32000,16000,Dapur Ringan,10,16000,50.0
+M17,Kentang Goreng Nori,Makanan,22000,7000,Dapur Ringan,8,15000,68.2
