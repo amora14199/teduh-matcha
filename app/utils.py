@@ -1,4 +1,7 @@
+import html
+import re
 from pathlib import Path
+
 import pandas as pd
 import streamlit as st
 
@@ -6,6 +9,7 @@ BASE = Path(__file__).resolve().parent.parent
 CLEAN = BASE / "data" / "clean"
 
 HIJAU = "#4F7942"
+HIJAU_TUA = "#2F4A37"
 HIJAU_MUDA = "#A8C686"
 PALET = ["#4F7942", "#A8C686", "#E3A857", "#8B6F47", "#C0504D"]
 
@@ -18,20 +22,51 @@ def persen(x):
     return "{:.1f}%".format(x).replace(".", ",")
 
 
+CSS = """
+<style>
+.block-container { padding-top: 2rem; padding-bottom: 3rem; max-width: 1350px; }
+[data-testid="stMain"] h1, [data-testid="stMain"] h2, [data-testid="stMain"] h3 { color: #2F4A37; font-weight: 700; }
+div[data-testid="stMetric"] { background: #FFFFFF; border-left: 6px solid #4F7942; padding: 14px 16px; border-radius: 14px; box-shadow: 0 2px 8px rgba(47,74,55,0.10); }
+div[data-testid="stMetricValue"] { font-size: 1.6rem; }
+.hero { position: relative; overflow: hidden; background: linear-gradient(135deg, #2F4A37 0%, #4F7942 65%, #A8C686 140%); color: #F6F1E3; padding: 28px 32px; border-radius: 22px; margin-bottom: 18px; box-shadow: 0 6px 18px rgba(47,74,55,0.25); }
+.hero-ikon { position: absolute; right: 32px; top: 50%; transform: translateY(-50%); font-size: 5rem; opacity: 0.9; }
+.hero-judul { font-size: 2.1rem; font-weight: 700; line-height: 1.2; }
+.hero-sub { margin-top: 6px; color: #E4EFD7; font-size: 1.02rem; }
+.badge { display: inline-block; background: rgba(246,241,227,0.18); padding: 4px 12px; border-radius: 999px; font-size: 0.85rem; margin: 12px 8px 0 0; }
+.kpi-card { display: flex; align-items: center; gap: 14px; background: #FFFFFF; border-radius: 18px; padding: 16px 18px; box-shadow: 0 2px 10px rgba(47,74,55,0.10); margin-bottom: 12px; }
+.kpi-ikon { width: 52px; height: 52px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; flex-shrink: 0; }
+.kpi-judul { font-size: 0.85rem; color: #5F5F54; }
+.kpi-nilai { font-size: 1.6rem; font-weight: 700; color: #2F4A37; line-height: 1.2; }
+.kpi-catatan { font-size: 0.78rem; color: #5F5F54; }
+.insight { border-radius: 12px; padding: 10px 14px; margin-bottom: 10px; border-left: 5px solid; font-size: 0.92rem; color: #3A3A32; line-height: 1.45; }
+</style>
+"""
+
+
 def gaya_halaman():
-    st.markdown("""
-    <style>
-    div[data-testid="stMetric"] {
-        background-color: #FFFFFF;
-        border-left: 6px solid #4F7942;
-        padding: 14px 16px;
-        border-radius: 10px;
-        box-shadow: 0 1px 4px rgba(0,0,0,0.08);
-    }
-    h1, h2, h3 { color: #4F7942; }
-    div[data-testid="stMetricValue"] { font-size: 1.7rem; }
-    </style>
-    """, unsafe_allow_html=True)
+    st.markdown(CSS, unsafe_allow_html=True)
+
+
+def hero(judul, subjudul, lencana=()):
+    badges = "".join(f'<span class="badge">{html.escape(b)}</span>' for b in lencana)
+    st.markdown(
+        '<div class="hero"><div class="hero-ikon">🍵</div>'
+        f'<div class="hero-judul">{html.escape(judul)}</div>'
+        f'<div class="hero-sub">{html.escape(subjudul)}</div>'
+        f'<div>{badges}</div></div>',
+        unsafe_allow_html=True)
+
+
+def kpi_card(ikon, judul, nilai, catatan="", warna="#E4EFD7"):
+    st.markdown(
+        '<div class="kpi-card">'
+        f'<div class="kpi-ikon" style="background:{warna}">{ikon}</div>'
+        '<div>'
+        f'<div class="kpi-judul">{html.escape(judul)}</div>'
+        f'<div class="kpi-nilai">{html.escape(str(nilai))}</div>'
+        f'<div class="kpi-catatan">{html.escape(catatan)}</div>'
+        '</div></div>',
+        unsafe_allow_html=True)
 
 
 @st.cache_data
@@ -73,6 +108,7 @@ def sidebar_dan_filter():
     cabang_pilih = st.sidebar.multiselect("Cabang", semua_cabang, default=semua_cabang, key="f_cabang")
     semua_tipe = ["Dine-in", "Takeaway", "Delivery"]
     tipe_pilih = st.sidebar.multiselect("Tipe pesanan", semua_tipe, default=semua_tipe, key="f_tipe")
+    st.sidebar.caption("Data sintetis untuk keperluan akademik.")
 
     ids = br.loc[br["cabang"].isin(cabang_pilih), "branch_id"].tolist()
     peta_cabang = dict(zip(br["branch_id"], br["cabang"]))
@@ -114,7 +150,27 @@ def buat_insight(d):
     else:
         hasil.append(("sukses", "**Stok aman:** tidak ada bahan di bawah batas minimum."))
 
-    # 2. Station paling lambat saat jam puncak
+    # 2. Tren omzet: paruh akhir periode vs paruh awal
+    hari = sorted(o["tanggal"].unique())
+    if len(hari) >= 4:
+        h = len(hari) // 2
+        per_hari = o.groupby("tanggal")["total_order"].sum()
+        a = per_hari.loc[hari[:h]].sum()
+        b = per_hari.loc[hari[-h:]].sum()
+        if a > 0:
+            delta = (b - a) / a * 100
+            rentang_a = f"{hari[0]:%d %b} sampai {hari[h - 1]:%d %b}"
+            rentang_b = f"{hari[-h]:%d %b} sampai {hari[-1]:%d %b}"
+            if delta >= 0:
+                hasil.append(("sukses",
+                              f"**Omzet naik:** periode {rentang_b} {persen(delta)} lebih tinggi "
+                              f"dibanding {rentang_a}."))
+            else:
+                hasil.append(("peringatan",
+                              f"**Omzet turun:** periode {rentang_b} {persen(abs(delta))} lebih rendah "
+                              f"dibanding {rentang_a}."))
+
+    # 3. Station paling lambat saat jam puncak
     x = it.merge(o[["order_id", "jam_puncak"]], on="order_id")
     p = x[x["jam_puncak"]]
     if len(p):
@@ -123,7 +179,7 @@ def buat_insight(d):
                       f"**Station paling lambat saat jam puncak:** {r.index[0]} "
                       f"({persen(r.iloc[0] * 100)} item melewati batas waktu)."))
 
-    # 3. Menu bermargin terendah
+    # 4. Menu bermargin terendah (batas kebijakan: 35%)
     mt = it.groupby("nama_menu").agg(porsi=("qty", "sum"), subtotal=("subtotal", "sum"), profit=("profit", "sum"))
     mt["margin_pct"] = mt["profit"] / mt["subtotal"] * 100
     mt = mt.sort_values("margin_pct")
@@ -135,15 +191,20 @@ def buat_insight(d):
     else:
         hasil.append(("info", f"**Margin menu terendah:** {nama} ({persen(low['margin_pct'])}), masih di atas batas 35%."))
 
-    # 4. Cabang dan jam tersibuk
-    om = o.groupby("branch_id")["total_order"].sum()
-    jam = o.groupby("jam").size()
+    # 5. Jam puncak (jendela 2 jam dengan pesanan terbanyak)
+    cnt = o.groupby("jam").size().reindex(range(9, 21), fill_value=0)
+    jendela = (cnt + cnt.shift(-1).fillna(0)).iloc[:-1]
+    j = int(jendela.idxmax())
+    porsi = jendela.max() / cnt.sum() * 100
     hasil.append(("info",
-                  f"**Tersibuk:** cabang {cab[om.idxmax()]} (omzet {rupiah(om.max())}). "
-                  f"Jam terpadat pukul {int(jam.idxmax()):02d}.00 ({int(jam.max())} pesanan), "
-                  f"tersepi pukul {int(jam.idxmin()):02d}.00."))
+                  f"**Jam puncak:** pukul {j:02d}.00 sampai {j + 2:02d}.00 "
+                  f"({persen(porsi)} dari seluruh pesanan). Pertimbangkan staf tambahan pada jam ini."))
 
-    # 5. Rating: pesanan terlambat vs tepat waktu
+    # 6. Cabang terbaik
+    om = o.groupby("branch_id")["total_order"].sum()
+    hasil.append(("info", f"**Cabang terbaik:** {cab[om.idxmax()]} dengan omzet {rupiah(om.max())}."))
+
+    # 7. Rating: pesanan terlambat vs tepat waktu
     f = fb.merge(o[["order_id", "ada_terlambat"]], on="order_id")
     g = f.groupby("ada_terlambat")["rating"].mean()
     if set(g.index) == {True, False}:
@@ -153,13 +214,18 @@ def buat_insight(d):
     return hasil
 
 
+GAYA_INSIGHT = {
+    "bahaya": ("#FBE9E7", "#C0504D", "🚨"),
+    "peringatan": ("#FFF4E0", "#E3A857", "⚠️"),
+    "sukses": ("#E8F5E9", "#4F7942", "✅"),
+    "info": ("#E4EFD7", "#4F7942", "💡"),
+}
+
+
 def tampilkan_insight(daftar):
     for level, teks in daftar:
-        if level == "bahaya":
-            st.error(teks)
-        elif level == "peringatan":
-            st.warning(teks)
-        elif level == "sukses":
-            st.success(teks)
-        else:
-            st.info(teks)
+        bg, garis, ikon = GAYA_INSIGHT.get(level, GAYA_INSIGHT["info"])
+        isi = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", html.escape(teks))
+        st.markdown(
+            f'<div class="insight" style="background:{bg}; border-left-color:{garis}">{ikon} {isi}</div>',
+            unsafe_allow_html=True)
